@@ -10,4 +10,4 @@ if errorlevel 1 (
 
 start "Driving Test Planner Server (close this window to stop)" cmd /k python serve.py
 timeout /t 1 /nobreak >nul
-start http://localhost:8000
+start http://localhost:8010

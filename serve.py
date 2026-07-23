@@ -4,7 +4,9 @@ under active development. Run with: python serve.py
 """
 import http.server
 
-PORT = 8000
+# Its own port (the aim trainer uses 8000) so the two can run side by side
+# without colliding.
+PORT = 8010
 
 
 class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
