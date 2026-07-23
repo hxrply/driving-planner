@@ -8,6 +8,7 @@ if errorlevel 1 (
     exit /b 1
 )
 
-start "Driving Test Planner Server (close this window to stop)" cmd /k python serve.py
-timeout /t 1 /nobreak >nul
-start http://localhost:8010
+rem serve.py finds its own free port and opens the browser to that exact port,
+rem so it can never land on another local app. Close this window to stop it.
+title Driving Test Planner Server (close this window to stop)
+python serve.py

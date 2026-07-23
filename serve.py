@@ -1,12 +1,26 @@
-"""Local static file server that disables caching entirely, so the browser
-always fetches the latest index.html/driving.js/style.css while this app is
-under active development. Run with: python serve.py
+"""Local static file server for the Driving Test Planner.
+
+Disables caching so the browser always fetches the latest files, and — crucially
+— finds its OWN free port instead of assuming one is available. It then opens the
+browser to the exact port it bound, so it can never accidentally land on another
+local app that happens to be using a fixed port. Run with: python serve.py
 """
 import http.server
+import socket
+import webbrowser
 
-# Its own port (the aim trainer uses 8000) so the two can run side by side
-# without colliding.
-PORT = 8010
+# Preferred ports, tried in order; the first free one wins. If they're all taken
+# the OS picks any free port (0), so this never collides with another app.
+CANDIDATE_PORTS = [8010, 8011, 8012, 8013, 8014, 0]
+
+
+class Server(http.server.ThreadingHTTPServer):
+    # IMPORTANT: default False. Python's HTTPServer sets this True, and on Windows
+    # SO_REUSEADDR lets a socket bind a port another app is ALREADY using — the
+    # bind "succeeds" and requests go to whichever app unpredictably. Keeping it
+    # False makes an occupied port raise OSError so make_server() skips to a truly
+    # free one instead of clashing with another local app.
+    allow_reuse_address = False
 
 
 class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
@@ -15,8 +29,28 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Pragma", "no-cache")
         super().end_headers()
 
+    def log_message(self, *args):
+        pass  # keep the console quiet
+
+
+def make_server():
+    for port in CANDIDATE_PORTS:
+        try:
+            return Server(("127.0.0.1", port), NoCacheHandler)
+        except OSError:
+            continue  # port busy, try the next one
+    raise SystemExit("Could not bind any port for the Driving Test Planner.")
+
 
 if __name__ == "__main__":
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), NoCacheHandler)
-    print(f"Serving Driving Test Planner at http://localhost:{PORT}  (Ctrl+C to stop)")
-    server.serve_forever()
+    server = make_server()
+    url = f"http://localhost:{server.server_address[1]}"
+    print(f"Serving Driving Test Planner at {url}  (Ctrl+C or close this window to stop)")
+    try:
+        webbrowser.open(url)
+    except Exception:
+        pass
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
